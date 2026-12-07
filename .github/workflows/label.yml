@@ -1,0 +1,88 @@
+name: Label submission
+
+# Puts the review labels "Submission" computed on its pull request. Applying labels needs
+# write access, which a pull request from a fork never gets, so this runs on
+# `workflow_run` in this repository's own context, with the workflow file from the
+# default branch. It never checks out or runs anything from the pull request: it reads
+# "Submission"'s result artifact as untrusted data (a pull request can rewrite
+# "Submission" and upload anything), accepts only known label names from it, finds the
+# pull request through the API by its head commit rather than by a number the artifact
+# gives, and only adds labels, never removes them. Every value from the event or the
+# artifact reaches the script through the environment or a file, never through `${{ }}`
+# inside the script.
+
+on:
+  workflow_run:
+    workflows: [Submission]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  label:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # Downloading the artifact of the "Submission" run.
+      actions: read
+      # Adding labels to the pull request.
+      pull-requests: write
+    steps:
+      - name: Label the pull request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || fail "unexpected run id"
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "unexpected head commit"
+          [[ "$HEAD_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "unexpected head repository"
+
+          # The open pull request whose head is the commit that was checked. For pull
+          # requests from forks the event lists none, and a number in the artifact could
+          # name any pull request.
+          numbers=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+            | jq -r --arg sha "$HEAD_SHA" --arg repo "$HEAD_REPO" \
+                '.[] | select(.head.sha == $sha and .head.repo.full_name == $repo) | .number')
+          [[ "$numbers" =~ ^[0-9]+$ ]] || fail "no single open pull request has head $HEAD_SHA"
+          pr=$numbers
+
+          # The result: one small JSON file with known label names only.
+          dir=$(mktemp -d)
+          gh run download "$RUN_ID" --repo "$REPO" --name submission-result --dir "$dir"
+          file="$dir/result.json"
+          [[ -f "$file" && ! -L "$file" ]] || fail "the result is not a regular file"
+          (( $(stat -c %s "$file") <= 4096 )) || fail "the result is larger than 4096 bytes"
+          labels=$(jq -r '
+            if type == "object" and keys == ["labels"] and (.labels | type) == "array"
+               and (.labels | length) <= 6
+               and all(.labels[]; IN("capabilities-added", "new-host", "high-grade",
+                                     "sensitive", "new-publisher", "publisher-changed"))
+            then .labels[] else error("unexpected result") end' "$file") \
+            || fail "the result is not a list of known labels"
+
+          # Changed files outside the submission directories, from the API: a pull
+          # request that changes "Submission" itself can make its result say anything.
+          files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
+            | jq -r '.[] | .filename, (.previous_filename // empty)')
+          if grep -Evq '^(plugins|publishers)/[^/]+\.toml$' <<< "$files"; then
+            labels+=$'\n'"changes-outside-data"
+          fi
+
+          args=()
+          while IFS= read -r label; do
+            [[ -n "$label" ]] && args+=(-f "labels[]=$label")
+          done <<< "$labels"
+          if (( ${#args[@]} > 0 )); then
+            gh api --method POST "repos/$REPO/issues/$pr/labels" "${args[@]}" > /dev/null
+            echo "labelled #$pr: ${labels//$'\n'/ }"
+          else
+            echo "#$pr needs no label"
+          fi

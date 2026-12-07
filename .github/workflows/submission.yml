@@ -1,0 +1,66 @@
+name: Submission
+
+# Checks a plugin submission: one plugins/<id>.toml, and at most its publisher file.
+# Pull requests come from forks and are untrusted. This workflow runs on `pull_request`
+# (never `pull_request_target`) with a read-only token and no secret, and it never runs
+# code from the pull request: marketmaker comes from a pinned commit of its own
+# repository, and the pull request's files and the package it names are read only as
+# data. The labels it computes go to "Label submission" as an artifact, which that
+# workflow treats as untrusted.
+#
+# A pull request can change this file, and then this run is whatever it says. The
+# result is advice for the reviewer, not a gate: "Label submission" labels any pull
+# request that touches files outside plugins/ and publishers/, and the maintainer who
+# lists a plugin runs every check again (tools/list-plugin) before the marketplace key
+# is used, on their own machine.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Layout, publisher, package and review labels
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Built before anything of the pull request is on disk, outside the workspace, so
+      # no file it adds (such as .cargo/config.toml) can change the build.
+      - name: Install marketmaker
+        working-directory: ${{ runner.temp }}
+        # A fixed commit, so a change to the tool never changes what CI accepts without
+        # a commit here.
+        run: cargo install --locked --git https://github.com/uqlock/marketmaker --rev a4ff042518a87c212354b2a7969d8f834fd1ee15 marketmaker
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: head
+          # The merge result and its first parent, the base branch it was made from.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check out the base branch the merge result was made from
+        run: git -C head worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+      - name: Check the submission
+        shell: bash
+        env:
+          # The pull request's author, from the event; passed as data, never as code.
+          SUBMITTER: ${{ github.event.pull_request.user.login }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/result"
+          marketmaker submission check \
+            --base "$RUNNER_TEMP/base" --head head --submitter "$SUBMITTER" \
+            --remote https://raw.githubusercontent.com/uqlock/registry/HEAD/ \
+            --fingerprint ZTBU-TPCC-L37L-BJUP-SSIR \
+            --result "$RUNNER_TEMP/result/result.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: submission-result
+          path: ${{ runner.temp }}/result/result.json
+          if-no-files-found: error
+          retention-days: 7
