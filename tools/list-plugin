@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Lists a merged submission in this marketplace. Run by a maintainer, on their own
+# machine, from a clean checkout of an up-to-date main:
+#
+#   tools/list-plugin <plugin-id> --key <market.key> [--passphrase-file <file>]
+#
+# Each step has one kind of access:
+#   1. marketmaker submission fetch   network, no key: checks plugins/<id>.toml again
+#                                     (CI's result is advice) and writes the verified
+#                                     package to upload/<id>-<version>/
+#   2. marketmaker add                key, no network: lists the package and signs
+#   3. gh release create              GitHub, no key: attaches the package to the
+#                                     release <id>-<version>, where browsers fetch it
+#   4. git commit                     local: commits index.json and its signature
+# Pushing is left to the maintainer, after the release exists.
+#
+# MARKETPLACE_URL, MARKETPLACE_FINGERPRINT and MARKETPLACE_REPO override the official
+# marketplace's address, key fingerprint and repository, for a dry run on a copy.
+set -euo pipefail
+
+url=${MARKETPLACE_URL:-https://raw.githubusercontent.com/uqlock/registry/HEAD/}
+fingerprint=${MARKETPLACE_FINGERPRINT:-ZTBU-TPCC-L37L-BJUP-SSIR}
+repo=${MARKETPLACE_REPO:-uqlock/registry}
+
+usage() {
+  echo "usage: tools/list-plugin <plugin-id> --key <market.key> [--passphrase-file <file>]" >&2
+  exit 2
+}
+fail() {
+  echo "error: $1" >&2
+  exit 1
+}
+
+id=""
+key=""
+passphrase=()
+while (( $# > 0 )); do
+  case "$1" in
+    --key) (( $# >= 2 )) || usage; key=$2; shift 2 ;;
+    --passphrase-file) (( $# >= 2 )) || usage; passphrase=(--passphrase-file "$2"); shift 2 ;;
+    -*) usage ;;
+    *) [[ -z "$id" ]] || usage; id=$1; shift ;;
+  esac
+done
+[[ -n "$id" && -n "$key" ]] || usage
+[[ "$id" =~ ^[a-z0-9.-]+$ ]] || fail "$id is not a plugin id"
+
+cd "$(dirname "$0")/.."
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] \
+  || fail "the checkout has uncommitted changes; commit or stash them first"
+
+# 1. Download and check, without the key.
+report=$(marketmaker submission fetch . "$id" --remote "$url" --fingerprint "$fingerprint")
+echo "$report"
+tag=$(sed -n 's/^release tag: //p' <<< "$report")
+package=$(sed -n 's/^package: //p' <<< "$report")
+[[ "$tag" =~ ^${id//./\\.}-[0-9A-Za-z.-]+$ ]] || fail "unexpected release tag $tag"
+[[ "$package" == "./upload/$tag/$tag.nlplugin" ]] || fail "unexpected package path $package"
+version=${tag#"$id-"}
+
+read -r -p "List $id $version with the labels above? [y/N] " answer
+[[ "$answer" == y || "$answer" == Y ]] || fail "not listed"
+
+# 2. Sign, without the network.
+marketmaker add . "$package" --key "$key" "${passphrase[@]}"
+trap 'echo "error: index.json is signed but not committed; undo with: git checkout index.json index.json.sig" >&2' ERR
+marketmaker check . --fingerprint "$fingerprint"
+
+# 3. Attach the package where browsers download it.
+gh release create "$tag" "$package" --repo "$repo" --title "$id $version" \
+  --notes "$id $version, signed by its publisher; listed in index.json."
+
+# 4. Commit.
+git add index.json index.json.sig
+git commit -m "feat: list $id $version"
+trap - ERR
+echo "Listed $id $version. Push with: git push"
