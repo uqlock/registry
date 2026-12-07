@@ -1,0 +1,29 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly, so an index close to expiring or a package missing from its release shows up
+  # even when nothing is pushed.
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Signature, index and every package as browsers download it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # marketmaker at a fixed commit, so a change to the tool never changes what CI accepts
+      # without a commit here.
+      - run: cargo install --locked --git https://github.com/uqlock/marketmaker --rev 38da31bf480ec66a19ce040c4484d732bc0dacda marketmaker
+      - run: >-
+          marketmaker check . --fingerprint ZTBU-TPCC-L37L-BJUP-SSIR
+          --remote https://raw.githubusercontent.com/uqlock/registry/HEAD/
