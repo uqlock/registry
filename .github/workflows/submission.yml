@@ -36,7 +36,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         # A fixed commit, so a change to the tool never changes what CI accepts without
         # a commit here.
-        run: cargo install --locked --git https://github.com/uqlock/marketmaker --rev a4ff042518a87c212354b2a7969d8f834fd1ee15 marketmaker
+        run: cargo install --locked --git https://github.com/uqlock/marketmaker --rev 597bf004696a49597960e54b2f32c5c58341fd7e marketmaker
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: head

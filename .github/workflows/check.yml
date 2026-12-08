@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       # marketmaker at a fixed commit, so a change to the tool never changes what CI accepts
       # without a commit here.
-      - run: cargo install --locked --git https://github.com/uqlock/marketmaker --rev 9ed1432274fb73ec146fdec8eec02f3ef59a254b marketmaker
+      - run: cargo install --locked --git https://github.com/uqlock/marketmaker --rev 597bf004696a49597960e54b2f32c5c58341fd7e marketmaker
       - run: >-
           marketmaker check . --fingerprint ZTBU-TPCC-L37L-BJUP-SSIR
           --remote https://raw.githubusercontent.com/uqlock/registry/HEAD/
