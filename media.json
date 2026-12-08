@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "key": "84a58a1de9ec656d67b3060f669a8ead4007b3576d6decad2aa0578a1db11a5f",
+  "serial": 1,
+  "plugins": [
+    {
+      "id": "com.uqlock.calculator",
+      "version": "0.2.0",
+      "package_sha256": "ec94c364147e10699f34b8635920717e9f4504b9c1426b6a75bbebc8e66d5206",
+      "cover": {
+        "type": "webp",
+        "width": 960,
+        "height": 540,
+        "size": 16952,
+        "sha256": "ef240a5f1c61348f1a51a16d516847065678377f4c617885fa365b67aa95cac2"
+      },
+      "screenshots": [
+        {
+          "type": "webp",
+          "width": 900,
+          "height": 756,
+          "size": 24780,
+          "sha256": "ddbf64d9d53285a153cc632899077c993101b69939b4c42ffcb8c8dfc722483f",
+          "caption": "Type = and a sum in the address bar: 15% of 240 is 36"
+        },
+        {
+          "type": "webp",
+          "width": 900,
+          "height": 756,
+          "size": 27112,
+          "sha256": "5e50d48c8bf173d8b6d583e05cd6935676d02a18d1a797499106acc2a4b3dd1f",
+          "caption": "Units convert as you type: 5 km in miles"
+        },
+        {
+          "type": "webp",
+          "width": 900,
+          "height": 756,
+          "size": 26464,
+          "sha256": "aa3adbea0853da7930fa52efd4f71468bb6984e785f8b8623d4963734f2cf39f",
+          "caption": "Days until a date, counted from today"
+        },
+        {
+          "type": "webp",
+          "width": 900,
+          "height": 756,
+          "size": 25376,
+          "sha256": "f3ea47d557984cce884a523a6d03794a30fd5b0a86a130d755438fcfe08033bb",
+          "caption": "255 in hex, in the dark theme"
+        },
+        {
+          "type": "webp",
+          "width": 2400,
+          "height": 1600,
+          "size": 104812,
+          "sha256": "78dbe71beedcaad564f80dc12a382d06af06e3765e4078d2840670a879fc123d",
+          "caption": "Its settings, and what it may do, in Settings"
+        }
+      ]
+    }
+  ]
+}
