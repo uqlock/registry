@@ -1,8 +1,46 @@
 {
   "format": 1,
   "key": "84a58a1de9ec656d67b3060f669a8ead4007b3576d6decad2aa0578a1db11a5f",
-  "serial": 1,
+  "serial": 2,
   "plugins": [
+    {
+      "id": "com.uqlock.bangs",
+      "version": "0.2.0",
+      "package_sha256": "0941386958fc0d976984655c47e54fa0af4328431f4d8b4d2b376a7c1228957c",
+      "cover": {
+        "type": "webp",
+        "width": 960,
+        "height": 540,
+        "size": 27694,
+        "sha256": "f21455e592a6812423c980cc1e7d76b840c6df2ed2f8d382b6499fc693642d26"
+      },
+      "screenshots": [
+        {
+          "type": "webp",
+          "width": 900,
+          "height": 756,
+          "size": 40016,
+          "sha256": "e74b61ee4d0d5b5880d9c0714d1d421fc081c547aa42209e5f85b158a2a3e7e3",
+          "caption": "!w berlin: every bang that starts with w, before anything is sent"
+        },
+        {
+          "type": "webp",
+          "width": 900,
+          "height": 756,
+          "size": 30372,
+          "sha256": "4279ed9d8668d91c328bbb3597c3abe54b42838b115760b20dbbd14ce87050d9",
+          "caption": "!gh nyzuri searches GitHub once you choose it"
+        },
+        {
+          "type": "webp",
+          "width": 2400,
+          "height": 1455,
+          "size": 74034,
+          "sha256": "5f7279db5c1eae04a890209d4be516c4cdf66f86d57ec7400d56d96c9e24424f",
+          "caption": "Wikipedia's language and bangs of your own, in Settings"
+        }
+      ]
+    },
     {
       "id": "com.uqlock.calculator",
       "version": "0.2.0",
