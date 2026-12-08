@@ -1,7 +1,7 @@
 {
   "format": 1,
   "key": "84a58a1de9ec656d67b3060f669a8ead4007b3576d6decad2aa0578a1db11a5f",
-  "serial": 2,
+  "serial": 3,
   "plugins": [
     {
       "id": "com.uqlock.bangs",
@@ -92,6 +92,68 @@
           "size": 104812,
           "sha256": "78dbe71beedcaad564f80dc12a382d06af06e3765e4078d2840670a879fc123d",
           "caption": "Its settings, and what it may do, in Settings"
+        }
+      ]
+    },
+    {
+      "id": "com.uqlock.themes",
+      "version": "0.1.0",
+      "package_sha256": "04e7805ccb769dc33c9cee4fdef04fb24913c1e33ef3f34afcc055886265e41d",
+      "cover": {
+        "type": "webp",
+        "width": 1920,
+        "height": 1080,
+        "size": 46382,
+        "sha256": "860f097ca3d4f51e614e0f7569b925222f973db31e736954c895eec96b4a17c2"
+      },
+      "screenshots": [
+        {
+          "type": "webp",
+          "width": 2400,
+          "height": 2073,
+          "size": 108094,
+          "sha256": "7f6174950a06858d323daf674a7c49135d0515fc0d1a743becfe54d3520f04df",
+          "caption": "The five themes beside the built-in ones, in Settings, Appearance"
+        },
+        {
+          "type": "webp",
+          "width": 2400,
+          "height": 1500,
+          "size": 104490,
+          "sha256": "972f84f18487deaa0a239e96622d9e3e925b8022fd65a0578db1b2206efb0d81",
+          "caption": "Dune, light"
+        },
+        {
+          "type": "webp",
+          "width": 2400,
+          "height": 1500,
+          "size": 104430,
+          "sha256": "e86c310ee60da24bfc56314045683727eb3aaf91eef037ba48df323bb63023b0",
+          "caption": "Abyss, dark"
+        },
+        {
+          "type": "webp",
+          "width": 2400,
+          "height": 1500,
+          "size": 105406,
+          "sha256": "b64a84a6a440fc1fcc1cec818ca996b59919e3017f4b27fe18b96e08043383e3",
+          "caption": "Plum, light"
+        },
+        {
+          "type": "webp",
+          "width": 2400,
+          "height": 1500,
+          "size": 103570,
+          "sha256": "7c15f6abcf62a22e7ec560e6829dd1e547c7b0fc84cbc862778f1ba9f2b1f808",
+          "caption": "Graphite, dark"
+        },
+        {
+          "type": "webp",
+          "width": 2400,
+          "height": 1500,
+          "size": 108004,
+          "sha256": "f3f8523a2525a2427b37a8d7ce1b285eda96be5a52bc616eec9776c7def0744e",
+          "caption": "Solstice, light"
         }
       ]
     }
