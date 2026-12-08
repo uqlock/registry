@@ -7,11 +7,15 @@
 # Each step has one kind of access:
 #   1. marketmaker submission fetch   network, no key: checks plugins/<id>.toml again
 #                                     (CI's result is advice) and writes the verified
-#                                     package to upload/<id>-<version>/
-#   2. marketmaker add                key, no network: lists the package and signs
-#   3. gh release create              GitHub, no key: attaches the package to the
-#                                     release <id>-<version>, where browsers fetch it
-#   4. git commit                     local: commits index.json and its signature
+#                                     package, and its cover and screenshots if the
+#                                     plugin file names any, to upload/<id>-<version>/
+#   2. marketmaker add                key, no network: lists the package (and signs
+#                                     its images in media.json) and signs
+#   3. gh release create              GitHub, no key: attaches the package and its
+#                                     images to the release <id>-<version>, where
+#                                     browsers and the website fetch them
+#   4. git commit                     local: commits index.json, media.json and their
+#                                     signatures
 # Pushing is left to the maintainer, after the release exists.
 #
 # MARKETPLACE_URL, MARKETPLACE_FINGERPRINT and MARKETPLACE_REPO override the official
@@ -54,24 +58,39 @@ report=$(marketmaker submission fetch . "$id" --remote "$url" --fingerprint "$fi
 echo "$report"
 tag=$(sed -n 's/^release tag: //p' <<< "$report")
 package=$(sed -n 's/^package: //p' <<< "$report")
+listing=$(sed -n 's/^cover and screenshots: \([^ ]*\) .*/\1/p' <<< "$report")
 [[ "$tag" =~ ^${id//./\\.}-[0-9A-Za-z.-]+$ ]] || fail "unexpected release tag $tag"
 [[ "$package" == "./upload/$tag/$tag.nlplugin" ]] || fail "unexpected package path $package"
 version=${tag#"$id-"}
+media=()
+images=()
+# A listing fetch wrote but this script did not find would list the plugin without it.
+if [[ -z "$listing" && -e "./upload/$tag/listing.toml" ]]; then
+  fail "fetch wrote ./upload/$tag/listing.toml but did not report it; not listing without its images"
+fi
+if [[ -n "$listing" ]]; then
+  [[ "$listing" == "./upload/$tag/listing.toml" ]] || fail "unexpected listing path $listing"
+  media=(--media "$listing")
+  shopt -s nullglob
+  images=("./upload/$tag/$tag-cover."* "./upload/$tag/$tag-screenshot-"*)
+  shopt -u nullglob
+fi
 
 read -r -p "List $id $version with the labels above? [y/N] " answer
 [[ "$answer" == y || "$answer" == Y ]] || fail "not listed"
 
 # 2. Sign, without the network.
-marketmaker add . "$package" --key "$key" "${passphrase[@]}"
-trap 'echo "error: index.json is signed but not committed; undo with: git checkout index.json index.json.sig" >&2' ERR
+marketmaker add . "$package" --key "$key" "${media[@]}" "${passphrase[@]}"
+trap 'echo "error: index.json is signed but not committed; undo with: git checkout index.json index.json.sig media.json media.json.sig" >&2' ERR
 marketmaker check . --fingerprint "$fingerprint"
 
 # 3. Attach the package where browsers download it.
-gh release create "$tag" "$package" --repo "$repo" --title "$id $version" \
+gh release create "$tag" "$package" "${images[@]}" --repo "$repo" --title "$id $version" \
   --notes "$id $version, signed by its publisher; listed in index.json."
 
 # 4. Commit.
 git add index.json index.json.sig
+if [[ -e media.json ]]; then git add media.json media.json.sig; fi
 git commit -m "feat: list $id $version"
 trap - ERR
 echo "Listed $id $version. Push with: git push"

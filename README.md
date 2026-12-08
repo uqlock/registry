@@ -4,7 +4,10 @@ The official plugin marketplace of [Nyzuri Browser](https://github.com/uqlock/br
 Browsers that carry its key list it as "Official" without being added.
 
 A plugin marketplace: `index.json` lists the plugins, whose packages are attached to this repository's releases (one release per version, tagged `<id>-<version>`), and
-`index.json.sig` is its signature by the marketplace's key.
+`index.json.sig` is its signature by the marketplace's key. `media.json`, signed in
+`media.json.sig` by the same key, pins each plugin's cover and screenshots, attached to
+the same release as its package; browsers that do not know it never read it, and the
+index does not change for it.
 
 To add it in the browser (Settings, Plugins, Marketplaces), enter:
 
@@ -64,8 +67,21 @@ git push
 
 `tools/list-plugin` runs `marketmaker submission fetch` (downloads and checks, no
 key), asks for confirmation, runs `marketmaker add` (signs, no network), attaches the
-package to the release `<id>-<version>` with `gh release create`, and commits
-`index.json` and its signature. Push after the release exists, or browsers fail to
+package and its images to the release `<id>-<version>` with `gh release create`, and
+commits `index.json`, `media.json` and their signatures. Look at the cover and
+screenshots in `upload/<id>-<version>/` before confirming: they appear on the
+website as they are.
+
+To change the cover and screenshots of a listed version without a new version:
+
+```sh
+tools/set-media org.example.hello listing/listing.toml --key market.key
+git push
+```
+
+It runs `marketmaker media set` (checks the images and signs `media.json`, no
+network; the index does not change), attaches the images to the version's release with
+`gh release upload --clobber`, and commits `media.json` and its signature. Push after the release exists, or browsers fail to
 install the new version until it does.
 
 Repository settings this process relies on: a required approving review for pull

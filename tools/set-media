@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Gives a listed plugin a new cover and screenshots, without listing a new version. Run
+# by a maintainer, on their own machine, from a clean checkout of an up-to-date main:
+#
+#   tools/set-media <plugin-id> <listing.toml> --key <market.key> [--passphrase-file <file>]
+#
+# <listing.toml> names the images (see marketmaker's README, "Covers and screenshots").
+# Each step has one kind of access:
+#   1. marketmaker media set   key, no network: checks the images, writes them to
+#                              upload/<id>-<version>/ and signs media.json; the index
+#                              does not change
+#   2. gh release upload       GitHub, no key: attaches them to the release
+#                              <id>-<version>, replacing earlier ones of the same name
+#   3. git commit              local: commits media.json and its signature
+# Pushing is left to the maintainer, after the images are attached.
+#
+# MARKETPLACE_REPO overrides the official marketplace's repository, for a dry run on a copy.
+set -euo pipefail
+
+repo=${MARKETPLACE_REPO:-uqlock/registry}
+
+usage() {
+  echo "usage: tools/set-media <plugin-id> <listing.toml> --key <market.key> [--passphrase-file <file>]" >&2
+  exit 2
+}
+fail() {
+  echo "error: $1" >&2
+  exit 1
+}
+
+id=""
+listing=""
+key=""
+passphrase=()
+while (( $# > 0 )); do
+  case "$1" in
+    --key) (( $# >= 2 )) || usage; key=$2; shift 2 ;;
+    --passphrase-file) (( $# >= 2 )) || usage; passphrase=(--passphrase-file "$2"); shift 2 ;;
+    -*) usage ;;
+    *)
+      if [[ -z "$id" ]]; then id=$1
+      elif [[ -z "$listing" ]]; then listing=$(realpath "$1")
+      else usage
+      fi
+      shift ;;
+  esac
+done
+[[ -n "$id" && -n "$listing" && -n "$key" ]] || usage
+[[ "$id" =~ ^[a-z0-9.-]+$ ]] || fail "$id is not a plugin id"
+key=$(realpath "$key")
+if (( ${#passphrase[@]} )); then passphrase[1]=$(realpath "${passphrase[1]}"); fi
+
+cd "$(dirname "$0")/.."
+[[ -z "$(git status --porcelain --untracked-files=no)" ]] \
+  || fail "the checkout has uncommitted changes; commit or stash them first"
+
+# 1. Check and sign, without the network.
+report=$(marketmaker media set . "$id" --media "$listing" --key "$key" "${passphrase[@]}")
+echo "$report"
+version=$(sed -n "s/^signed the media of ${id//./\\.} \\([0-9A-Za-z.-]*\\) .*/\\1/p" <<< "$report")
+[[ -n "$version" ]] || fail "marketmaker printed no version"
+tag="$id-$version"
+trap 'echo "error: media.json is signed but not committed; undo with: git checkout media.json media.json.sig" >&2' ERR
+shopt -s nullglob
+images=("./upload/$tag/$tag-cover."* "./upload/$tag/$tag-screenshot-"*)
+shopt -u nullglob
+(( ${#images[@]} )) || fail "no images in ./upload/$tag"
+
+# 2. Attach the images where readers download them.
+gh release upload "$tag" "${images[@]}" --repo "$repo" --clobber
+
+# 3. Commit.
+git add media.json media.json.sig
+git commit -m "feat: show a cover and screenshots for $id $version"
+trap - ERR
+echo "Signed the media of $id $version. Push with: git push"

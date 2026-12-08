@@ -94,6 +94,34 @@ url = "https://github.com/<you>/<repo>/releases/download/v0.1.0/org.example.hell
 sha256 = "<the digest sha256sum printed>"
 ```
 
+### A cover and screenshots (optional)
+
+The marketplace's pages show a cover for each plugin, and screenshots on its page.
+Without a cover, the pages draw one from your icon. To show your own, host the images
+next to your package and name them in the plugin file:
+
+```toml
+[cover]
+url = "https://github.com/<you>/<repo>/releases/download/v0.1.0/cover.webp"
+sha256 = "<sha256sum of the image>"
+
+[[screenshots]]                     # up to six, in the order they are shown
+url = "https://github.com/<you>/<repo>/releases/download/v0.1.0/1.webp"
+sha256 = "<sha256sum of the image>"
+caption = "The answer appears as you type"   # shown with it, and read out in its place
+```
+
+| | Cover | Screenshot |
+|---|---|---|
+| Format | PNG, JPEG or WebP; no SVG, no animation | the same |
+| Size | exactly 16:9, from 960 by 540 to 3840 by 2160 pixels | landscape, from square to 21:9, 640 to 3840 wide, 360 to 2400 high |
+| File | at most 1 MiB | at most 2 MiB |
+
+Show the plugin itself: screenshots of the browser with your plugin at work, cropped
+if you like. Do not draw interfaces the plugin does not have. The images are part of
+the review: a maintainer looks at them before listing the plugin, and signs them with
+the listing, so they change only through another pull request.
+
 Open the pull request from an account listed in `github`. In its description, say what
 the plugin does and why it needs each capability it asks for.
 
@@ -112,6 +140,9 @@ The "Submission" check runs `marketmaker submission check` and fails when:
 - a file has an unknown field, a wrong name or a malformed value;
 - the package cannot be downloaded over HTTPS, is over 16 MiB, or its SHA-256 differs
   from the plugin file's;
+- a cover or screenshot cannot be downloaded, differs from its SHA-256, is not a PNG,
+  JPEG or WebP whose structure holds together, is animated, or breaks the size rules
+  above, or a caption is empty, longer than 140 characters or has control characters;
 - the package is not signed by the publisher file's key, or its manifest is invalid or
   gives another id, version or publisher name;
 - the id is listed already under another publisher's key, or the version is not newer
@@ -138,7 +169,9 @@ grants only with the user's consent, are the defences.
 
 Build the new version with a higher `version` in `plugin.json`, pack and sign it with
 the same key, host it, and open a pull request that changes `[package]` in your plugin
-file: `version`, `url` and `sha256`.
+file: `version`, `url` and `sha256`. The cover and screenshots belong to a version:
+keep `[cover]` and `[[screenshots]]` in the file (pointing at the same or new images)
+to show them with the new version too.
 
 ## Changing your key
 
